@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AR VR — Ana Menü & Cephanelik</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: rgba(56, 189, 248, 0.3); }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #060b16; color: #fff; font-family: system-ui, -apple-system, sans-serif;
+    }
+    .menu-shell {
+      width: 100%; height: 100%; display: flex; flex-direction: column;
+      background:
+        repeating-linear-gradient(-38deg, rgba(37, 99, 235, 0.14) 0 26px, transparent 26px 64px),
+        radial-gradient(circle at 55% 48%, #1d4ed8 0%, #0b1b3a 48%, #050914 100%);
+    }
+    .top-nav {
+      height: 50px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: rgba(5, 9, 18, 0.92); border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .tabs { display: flex; gap: 12px; overflow-x: auto; }
+    .tab {
+      position: relative; background: none; border: none; color: #cbd5e1;
+      font-size: 12px; font-weight: 800; letter-spacing: 0.05em; padding: 14px 2px;
+      white-space: nowrap; cursor: pointer;
+    }
+    .tab.active { color: #fff; }
+    .tab.active::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #22c55e;
+    }
+    .top-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .chip {
+      padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2); color: #fde047; font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .page { display: none; flex: 1; min-height: 0; padding: 12px 16px 16px; flex-direction: column; justify-content: space-between; }
+    .page.show { display: flex; }
+
+    .gun-title { font-size: clamp(20px, 4vw, 30px); font-weight: 900; font-style: italic; }
+    .gun-sub { font-size: 11px; font-weight: 700; color: #93c5fd; margin-top: 2px; }
+    .asset-warn { font-size: 10px; color: #fca5a5; margin-top: 4px; min-height: 14px; }
+
+    .gun-stage { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 110px; position: relative; }
+    #homeGunCanvas, #armoryGunCanvas {
+      width: min(92vw, 600px); height: clamp(120px, 26vh, 210px); display: block;
+      filter: drop-shadow(0 20px 26px rgba(0, 0, 0, 0.8));
+    }
+
+    .bottom-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .armory-pill {
+      display: flex; align-items: center; gap: 10px; background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 10px; padding: 8px 14px; color: #fff; cursor: pointer;
+    }
+    .badge-circle {
+      width: 34px; height: 34px; border-radius: 50%; background: #2563eb;
+      display: flex; align-items: center; justify-content: center; font-weight: 900;
+    }
+    .right-cta { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .pass-box {
+      padding: 6px 12px; border-radius: 9px; background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(168, 85, 247, 0.7); text-align: right; line-height: 1.25;
+    }
+    .play-btn {
+      min-width: 200px; padding: 12px 26px; border-radius: 6px; border: 1px solid #86efac;
+      background: linear-gradient(180deg, #22c55e, #15803d); color: #fff;
+      font-size: 18px; font-weight: 900; letter-spacing: 0.08em; cursor: pointer;
+    }
+
+    .armory-top { display: flex; gap: 12px; flex: 1; min-height: 0; align-items: center; flex-wrap: wrap; }
+    .armory-preview { flex: 1; min-width: 220px; display: flex; flex-direction: column; }
+    .stats-box {
+      width: 215px; background: rgba(7, 14, 28, 0.9); border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 10px; padding: 10px; font-size: 11px;
+    }
+    .st-line { margin-bottom: 6px; }
+    .st-top { display: flex; justify-content: space-between; font-weight: 800; color: #7dd3fc; margin-bottom: 2px; }
+    .st-bg { height: 6px; background: rgba(255,255,255,0.14); border-radius: 3px; overflow: hidden; }
+    .st-val { height: 100%; background: #38bdf8; }
+
+    .section-label { font-size: 11px; font-weight: 800; color: #93c5fd; margin: 6px 0 4px; letter-spacing: 0.05em; }
+    .strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+    .card {
+      min-width: 128px; background: rgba(15, 23, 42, 0.92); border: 1.5px solid rgba(255,255,255,0.2);
+      border-radius: 8px; padding: 6px; color: #fff; text-align: left; cursor: pointer; flex-shrink: 0;
+    }
+    .card.sel { border-color: #38bdf8; box-shadow: 0 0 0 1px #38bdf8; }
+    .card canvas { width: 100%; height: 44px; display: block; border-radius: 4px; background: rgba(2,6,23,0.65); }
+    .card-name { font-size: 11px; font-weight: 800; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-meta { font-size: 10px; color: #facc15; font-weight: 700; }
+
+    .modal {
+      display: none; position: fixed; inset: 0; z-index: 60; background: rgba(2, 6, 14, 0.85);
+      align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 400px; background: #0f172a; border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .row { display: flex; gap: 8px; }
+    .code-display {
+      flex: 1; padding: 10px 12px; border-radius: 8px; background: #020617;
+      border: 1px dashed #38bdf8; color: #7dd3fc; font-weight: 900; letter-spacing: 0.16em;
+    }
+    .code-input {
+      flex: 1; padding: 10px 12px; border-radius: 8px; background: #020617;
+      border: 1px solid rgba(255,255,255,0.25); color: #fff; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
+    }
+    .btn {
+      padding: 9px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.24);
+      background: rgba(255,255,255,0.12); color: #fff; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .btn.blue { background: #2563eb; border-color: #60a5fa; }
+    .btn.green { background: #16a34a; border-color: #4ade80; }
+    .status-line { font-size: 12px; color: #cbd5e1; background: #020617; padding: 9px 10px; border-radius: 8px; }
+
+    .arena {
+      display: none; position: fixed; inset: 0; z-index: 50;
+      background: radial-gradient(circle at 50% 45%, #26303d, #090d14 78%);
+    }
+    .arena.open { display: block; }
+    #arenaCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .a-top { position: absolute; top: 10px; left: 10px; right: 10px; z-index: 52; display: flex; justify-content: space-between; align-items: center; }
+    .a-bars { position: absolute; left: 12px; right: 12px; top: 50%; transform: translateY(-50%); z-index: 52; display: flex; justify-content: space-between; pointer-events: none; font-size: 12px; font-weight: 900; }
+    .a-controls { position: absolute; left: 18px; right: 18px; bottom: 18px; z-index: 53; display: flex; justify-content: space-between; align-items: flex-end; }
+    .round-btn { width: 68px; height: 68px; border-radius: 50%; border: 2px solid #fff; background: rgba(15,23,42,0.75); color: #fff; font-weight: 900; font-size: 12px; cursor: pointer; }
+    .round-btn.fire { background: rgba(220,38,38,0.85); border-color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <div class="menu-shell">
+    <header class="top-nav">
+      <nav class="tabs">
+        <button class="tab active" type="button" data-page="home">ANA MENÜ</button>
+        <button class="tab" type="button" data-page="armory">CEPHANELİK</button>
+        <button class="tab" type="button" data-page="rank">SIRALAMA</button>
+        <button class="tab" type="button" data-page="shop">MAĞAZA</button>
+      </nav>
+      <div class="top-right">
+        <span class="chip" id="chipMoney">$1500</span>
+        <span class="chip" id="chipRoom">OTAQ: ARVR42</span>
+      </div>
+    </header>
+
+    <section class="page show" id="page-home">
+      <div>
+        <div class="gun-title" id="homeTitle">MAVİ YILDIRIM TABANÇA</div>
+        <div class="gun-sub" id="homeSub">TAPANÇA • DÜRBÜN: RED DOT</div>
+        <div class="asset-warn" id="assetWarn"></div>
+      </div>
+      <div class="gun-stage">
+        <canvas id="homeGunCanvas" width="600" height="210"></canvas>
+      </div>
+      <div class="bottom-bar">
+        <button class="armory-pill" type="button" id="btnToArmory">
+          <span class="badge-circle">★</span>
+          <span>
+            <span style="display:block;font-size:10px;color:#93c5fd;font-weight:800;">12 SİLAH + 12 DÜRBÜN</span>
+            <span style="display:block;font-size:16px;font-weight:900;font-style:italic;">CEPHANELİK</span>
+          </span>
+        </button>
+        <div class="right-cta">
+          <div class="pass-box">
+            <div style="font-size:12px;font-weight:900;color:#f3e8ff;">AR PASS</div>
+            <div style="font-size:10px;color:#c084fc;font-weight:800;">SƏVİYYƏ 4</div>
+          </div>
+          <button class="play-btn" type="button" id="btnPlay">OYNA</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="page-armory">
+      <div class="armory-top">
+        <div class="armory-preview">
+          <div class="gun-title" id="armoryTitle">MAVİ YILDIRIM TABANÇA</div>
+          <div class="gun-sub" id="armorySub">DÜRBÜN: RED DOT</div>
+          <canvas id="armoryGunCanvas" width="560" height="175"></canvas>
+        </div>
+        <div class="stats-box" id="statsBox"></div>
+      </div>
+      <div>
+        <div class="section-label">SİLAHLAR & SKİNLƏR (12)</div>
+        <div class="strip" id="weaponStrip"></div>
+        <div class="section-label">NİŞANGAH & DÜRBÜNLƏR (12)</div>
+        <div class="strip" id="scopeStrip"></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-rank">
+      <div class="status-line" style="line-height:1.8;">
+        <b>Sıralama</b><br>
+        1. Əli — 1,450 XP<br>
+        2. AR_Bot_01 — 1,120 XP<br>
+        3. Shadow_V — 890 XP
+      </div>
+      <button class="btn blue" type="button" id="btnBackRank">Ana Menü</button>
+    </section>
+
+    <section class="page" id="page-shop">
+      <div>
+        <div class="section-label">MAĞAZA — SİLAHLAR</div>
+        <div class="strip" id="shopStrip"></div>
+      </div>
+      <button class="btn blue" type="button" id="btnBackShop">Ana Menü</button>
+    </section>
+  </div>
+
+  <div class="modal" id="roomModal">
+    <div class="modal-card">
+      <div class="row" style="justify-content:space-between;align-items:center;">
+        <b>Multiplayer • Otaq</b>
+        <button class="btn" type="button" id="btnCloseModal">✕</button>
+      </div>
+      <div class="row">
+        <div class="code-display" id="modalCode">ARVR42</div>
+        <button class="btn blue" type="button" id="btnCopyCode">Kopyala</button>
+        <button class="btn" type="button" id="btnNewCode">Yeni</button>
+      </div>
+      <div class="row">
+        <input class="code-input" id="joinInput" placeholder="OTAQ KODU" maxlength="8" />
+        <button class="btn blue" type="button" id="btnJoinRoom">Qoşul</button>
+      </div>
+      <div class="status-line" id="roomStatus">Otaq hazırdır.</div>
+      <button class="btn green" type="button" id="btnStartArena">Oyuna Başla</button>
+    </div>
+  </div>
+
+  <div class="arena" id="arena">
+    <canvas id="arenaCanvas"></canvas>
+    <div class="a-top">
+      <button class="btn" type="button" id="btnExitArena">MENÜ</button>
+      <span class="chip" id="arenaRoom">OTAQ: ARVR42</span>
+      <button class="btn" type="button" id="btnFlip">180°</button>
+    </div>
+    <div class="a-bars">
+      <div>HP: <span id="hpVal">500</span></div>
+      <div>GÜLLƏ: <span id="ammoVal">17/17</span> • <span id="moneyVal">$1500</span></div>
+    </div>
+    <div class="a-controls">
+      <button class="round-btn" type="button" id="btnReload">↻</button>
+      <button class="round-btn fire" type="button" id="btnFire">FIRE</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var WEAPONS = [
+        { id: "w0",  name: "Mavi Yıldırım Tabança", type: "Tapança", price: 0,    dmg: 40,  rof: 72, mag: 17, zoom: 1.0,  col: 0, row: 0 },
+        { id: "w1",  name: "Kızıl Ejder AK-47",     type: "Avtomat", price: 450,  dmg: 74,  rof: 78, mag: 30, zoom: 1.1,  col: 1, row: 0 },
+        { id: "w2",  name: "Galaksi AWP",           type: "Snayper", price: 900,  dmg: 99,  rof: 40, mag: 5,  zoom: 1.8,  col: 2, row: 0 },
+        { id: "w3",  name: "Gökkuşağı Bıçak",       type: "Yaxın",   price: 300,  dmg: 85,  rof: 95, mag: 1,  zoom: 1.0,  col: 0, row: 1 },
+        { id: "w4",  name: "Zümrüt M4",             type: "Avtomat", price: 550,  dmg: 70,  rof: 84, mag: 30, zoom: 1.15, col: 1, row: 1 },
+        { id: "w5",  name: "Kuru Kafa Pompalı",     type: "Pompalı", price: 650,  dmg: 92,  rof: 48, mag: 8,  zoom: 1.0,  col: 2, row: 1 },
+        { id: "w6",  name: "Karbon SMG",            type: "SMG",     price: 400,  dmg: 54,  rof: 90, mag: 32, zoom: 1.05, col: 0, row: 2 },
+        { id: "w7",  name: "Altın Revolver",        type: "Tapança", price: 600,  dmg: 82,  rof: 52, mag: 6,  zoom: 1.2,  col: 1, row: 2 },
+        { id: "w8",  name: "Siber FAMAS",           type: "Avtomat", price: 700,  dmg: 68,  rof: 86, mag: 25, zoom: 1.2,  col: 2, row: 2 },
+        { id: "w9",  name: "Orman AWP",             type: "Snayper", price: 750,  dmg: 94,  rof: 42, mag: 5,  zoom: 1.7,  col: 0, row: 3 },
+        { id: "w10", name: "Mor P90",               type: "SMG",     price: 500,  dmg: 58,  rof: 94, mag: 50, zoom: 1.05, col: 1, row: 3 },
+        { id: "w11", name: "Alev Desert Eagle",     type: "Tapança", price: 520,  dmg: 78,  rof: 56, mag: 7,  zoom: 1.15, col: 2, row: 3 }
+      ];
+
+      var SCOPES = [
+        { id: "s0",  name: "Red Dot",       zoom: 1.15, col: 0, row: 0 },
+        { id: "s1",  name: "Holographic",   zoom: 1.25, col: 1, row: 0 },
+        { id: "s2",  name: "2x Scope",      zoom: 1.45, col: 2, row: 0 },
+        { id: "s3",  name: "4x Scope",      zoom: 1.75, col: 3, row: 0 },
+        { id: "s4",  name: "6x Scope",      zoom: 2.0,  col: 0, row: 1 },
+        { id: "s5",  name: "8x Scope",      zoom: 2.25, col: 1, row: 1 },
+        { id: "s6",  name: "10x Scope",     zoom: 2.5,  col: 2, row: 1 },
+        { id: "s7",  name: "12x Scope",     zoom: 2.8,  col: 3, row: 1 },
+        { id: "s8",  name: "Sniper Scope",  zoom: 2.6,  col: 0, row: 2 },
+        { id: "s9",  name: "Thermal Scope", zoom: 2.2,  col: 1, row: 2 },
+        { id: "s10", name: "Night Vision",  zoom: 1.6,  col: 2, row: 2 },
+        { id: "s11", name: "Variable Zoom", zoom: 2.4,  col: 3, row: 2 }
+      ];
+
+      var state = {
+        page: "home", wIdx: 0, sIdx: 0, owned: { w0: true },
+        money: 1500, hp: 500, ammo: 17, room: "ARVR42",
+        inArena: false, flipped: false, flash: 0,
+        targets: [
+          { x: 110, y: 150, vx: 2.2, vy: 1.4, r: 28, hp: 120 },
+          { x: 260, y: 210, vx: -2.0, vy: 1.6, r: 28, hp: 120 },
+          { x: 410, y: 145, vx: 1.7, vy: -1.5, r: 28, hp: 120 }
+        ]
+      };
+
+      var weaponSheet = new Image();
+      var scopeSheet = new Image();
+      var sheetsLoaded = { w: false, s: false };
+      var sheetsFailed = { w: false, s: false };
+
+      function byId(id) { return document.getElementById(id); }
+
+      function updateWarn() {
+        var missing = [];
+        if (sheetsFailed.w) missing.push("1000003877.png");
+        if (sheetsFailed.s) missing.push("1000003876.png");
+        byId("assetWarn").textContent = missing.length
+          ? "Şəkil tapılmadı (eyni qovluqda olmalıdır): " + missing.join(", ")
+          : "";
+      }
+
+      function drawSheetCrop(canvas, img, ready, cols, rows, col, row, fallbackColor) {
+        if (!canvas || !canvas.getContext) return;
+        var ctx = canvas.getContext("2d");
+        var cw = canvas.width, ch = canvas.height;
+        ctx.clearRect(0, 0, cw, ch);
+
+        if (ready && img.naturalWidth > 0) {
+          var sw = img.naturalWidth / cols;
+          var sh = img.naturalHeight / rows;
+          var padX = sw * 0.06, padY = sh * 0.1;
+          var sx = col * sw + padX, sy = row * sh + padY;
+          var sWidth = sw - padX * 2, sHeight = sh - padY * 2;
+          var scale = Math.min(cw / sWidth, ch / sHeight) * 0.92;
+          var dw = sWidth * scale, dh = sHeight * scale;
+          ctx.drawImage(img, sx, sy, sWidth, sHeight, (cw - dw) * 0.5, (ch - dh) * 0.5, dw, dh);
+        } else {
+          ctx.fillStyle = fallbackColor || "#334155";
+          ctx.fillRect(cw * 0.15, ch * 0.35, cw * 0.7, ch * 0.3);
+        }
+      }
+
+      var weaponCanvases = [];
+      var scopeCanvases = [];
+      var shopCanvases = [];
+
+      function buildStripsOnce() {
+        var wBox = byId("weaponStrip");
+        var sBox = byId("scopeStrip");
+        var shBox = byId("shopStrip");
+        wBox.innerHTML = ""; sBox.innerHTML = ""; shBox.innerHTML = "";
+
+        WEAPONS.forEach(function (w, idx) {
+          function makeBtn(targetArr) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "card";
+            var cv = document.createElement("canvas");
+            cv.width = 140; cv.height = 52;
+            var nm = document.createElement("div");
+            nm.className = "card-name"; nm.textContent = w.name;
+            var mt = document.createElement("div");
+            mt.className = "card-meta"; mt.dataset.role = "meta";
+            btn.appendChild(cv); btn.appendChild(nm); btn.appendChild(mt);
+            btn.onclick = function () { selectWeapon(idx); };
+            targetArr.push({ btn: btn, cv: cv, idx: idx });
+            return btn;
+          }
+          wBox.appendChild(makeBtn(weaponCanvases));
+          shBox.appendChild(makeBtn(shopCanvases));
+        });
+
+        SCOPES.forEach(function (s, idx) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "card";
+          var cv = document.createElement("canvas");
+          cv.width = 140; cv.height = 52;
+          var nm = document.createElement("div");
+          nm.className = "card-name"; nm.textContent = s.name;
+          var mt = document.createElement("div");
+          mt.className = "card-meta"; mt.textContent = s.zoom + "x";
+          btn.appendChild(cv); btn.appendChild(nm); btn.appendChild(mt);
+          btn.onclick = function () { state.sIdx = idx; render(); };
+          scopeCanvases.push({ btn: btn, cv: cv, idx: idx });
+        });
+      }
+
+      function selectWeapon(idx) {
+        var w = WEAPONS[idx];
+        if (!state.owned[w.id]) {
+          if (state.money < w.price) return;
+          state.money -= w.price;
+          state.owned[w.id] = true;
+        }
+        state.wIdx = idx;
+        state.ammo = w.mag;
+        render();
+      }
+
+      function syncGroup(arr, isWeapon) {
+        arr.forEach(function (item) {
+          var itemData = isWeapon ? WEAPONS[item.idx] : SCOPES[item.idx];
+          var active = isWeapon ? state.wIdx === item.idx : state.sIdx === item.idx;
+          item.btn.classList.toggle("sel", active);
+          if (isWeapon) {
+            var meta = item.btn.querySelector('[data-role="meta"]');
+            meta.textContent = state.owned[itemData.id] ? "AÇIQ" : "$" + itemData.price;
+            drawSheetCrop(item.cv, weaponSheet, sheetsLoaded.w, 3, 4, itemData.col, itemData.row, "#334155");
+          } else {
+            drawSheetCrop(item.cv, scopeSheet, sheetsLoaded.s, 4, 3, itemData.col, itemData.row, "#1e293b");
+          }
+        });
+      }
+
+      function showPage(name) {
+        state.page = name;
+        document.querySelectorAll(".page").forEach(function (p) { p.classList.toggle("show", p.id === "page-" + name); });
+        document.querySelectorAll(".tab").forEach(function (t) { t.classList.toggle("active", t.getAttribute("data-page") === name); });
+        render();
+      }
+
+      function render() {
+        var w = WEAPONS[state.wIdx];
+        var s = SCOPES[state.sIdx];
+
+        byId("homeTitle").textContent = w.name.toUpperCase();
+        byId("homeSub").textContent = w.type.toUpperCase() + " • DÜRBÜN: " + s.name.toUpperCase();
+        byId("armoryTitle").textContent = w.name.toUpperCase();
+        byId("armorySub").textContent = "DÜRBÜN: " + s.name.toUpperCase() + " (" + s.zoom + "x)";
+
+        byId("chipMoney").textContent = "$" + state.money;
+        byId("chipRoom").textContent = "OTAQ: " + state.room;
+        byId("modalCode").textContent = state.room;
+        byId("arenaRoom").textContent = "OTAQ: " + state.room;
+        byId("hpVal").textContent = state.hp;
+        byId("ammoVal").textContent = state.ammo + "/" + w.mag;
+        byId("moneyVal").textContent = "$" + state.money;
+
+        drawSheetCrop(byId("homeGunCanvas"), weaponSheet, sheetsLoaded.w, 3, 4, w.col, w.row, "#334155");
+        drawSheetCrop(byId("armoryGunCanvas"), weaponSheet, sheetsLoaded.w, 3, 4, w.col, w.row, "#334155");
+
+        var stats = [
+          ["HASAR", w.dmg],
+          ["ATIŞ HIZI", w.rof],
+          ["ŞARJÖR", Math.min(100, w.mag * 2)],
+          ["ZOOM", Math.min(100, Math.round(s.zoom * 32))]
+        ];
+        byId("statsBox").innerHTML = stats.map(function (st) {
+          return '<div class="st-line"><div class="st-top"><span>' + st[0] + '</span><span>' + st[1] + '</span></div><div class="st-bg"><div class="st-val" style="width:' + st[1] + '%"></div></div></div>';
+        }).join("");
+
+        syncGroup(weaponCanvases, true);
+        syncGroup(shopCanvases, true);
+        syncGroup(scopeCanvases, false);
+      }
+
+      weaponSheet.onload = function () { sheetsLoaded.w = true; sheetsFailed.w = false; updateWarn(); render(); };
+      weaponSheet.onerror = function () { sheetsFailed.w = true; updateWarn(); };
+      scopeSheet.onload = function () { sheetsLoaded.s = true; sheetsFailed.s = false; updateWarn(); render(); };
+      scopeSheet.onerror = function () { sheetsFailed.s = true; updateWarn(); };
+      weaponSheet.src = "1000003877.png";
+      scopeSheet.src = "1000003876.png";
+
+      document.querySelectorAll(".tab").forEach(function (t) {
+        t.onclick = function () { showPage(this.getAttribute("data-page")); };
+      });
+      byId("btnToArmory").onclick = function () { showPage("armory"); };
+      byId("btnBackRank").onclick = function () { showPage("home"); };
+      byId("btnBackShop").onclick = function () { showPage("home"); };
+
+      byId("btnPlay").onclick = function () { byId("roomModal").classList.add("open"); };
+      byId("btnCloseModal").onclick = function () { byId("roomModal").classList.remove("open"); };
+      byId("btnNewCode").onclick = function () { state.room = "AR" + Math.floor(1000 + Math.random() * 9000); render(); };
+      byId("btnCopyCode").onclick = function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(state.room).catch(function () {});
+        byId("roomStatus").textContent = "Kod kopyalandı: " + state.room;
+      };
+      byId("btnJoinRoom").onclick = function () {
+        var v = (byId("joinInput").value || "").trim().toUpperCase();
+        if (!v) return;
+        state.room = v;
+        byId("roomStatus").textContent = "Otağa qoşuldun: " + v;
+        render();
+      };
+
+      byId("btnStartArena").onclick = function () {
+        byId("roomModal").classList.remove("open");
+        byId("arena").classList.add("open");
+        state.inArena = true;
+        var c = byId("arenaCanvas");
+        c.width = window.innerWidth; c.height = window.innerHeight;
+        render();
+      };
+      byId("btnExitArena").onclick = function () {
+        state.inArena = false;
+        byId("arena").classList.remove("open");
+        showPage("home");
+      };
+      byId("btnFlip").onclick = function () {
+        state.flipped = !state.flipped;
+        byId("arena").style.transform = state.flipped ? "rotate(180deg)" : "none";
+      };
+      byId("btnReload").onclick = function () { state.ammo = WEAPONS[state.wIdx].mag; render(); };
+      byId("btnFire").onclick = function () {
+        var w = WEAPONS[state.wIdx];
+        if (state.ammo <= 0) state.ammo = w.mag; else state.ammo--;
+        state.flash = 3;
+        state.targets.forEach(function (t) {
+          t.hp -= w.dmg;
+          if (t.hp <= 0) { t.hp = 120; state.money += 80; }
+        });
+        render();
+      };
+
+      var miniCanvas = document.createElement("canvas");
+      miniCanvas.width = 280; miniCanvas.height = 110;
+
+      function loop() {
+        if (state.inArena) {
+          var c = byId("arenaCanvas");
+          var ctx = c.getContext("2d");
+          ctx.clearRect(0, 0, c.width, c.height);
+          state.targets.forEach(function (t) {
+            t.x += t.vx; t.y += t.vy;
+            if (t.x < 40 || t.x > c.width - 40) t.vx *= -1;
+            if (t.y < 70 || t.y > c.height - 130) t.vy *= -1;
+            ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(245,158,11,0.28)"; ctx.fill();
+            ctx.lineWidth = 2.5; ctx.strokeStyle = "#f59e0b"; ctx.stroke();
+            ctx.fillStyle = "#fff"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+            ctx.fillText(t.hp, t.x, t.y + 4);
+          });
+          var w = WEAPONS[state.wIdx];
+          drawSheetCrop(miniCanvas, weaponSheet, sheetsLoaded.w, 3, 4, w.col, w.row, "#334155");
+          ctx.drawImage(miniCanvas, c.width - 290, c.height - 125);
+          if (state.flash > 0) state.flash--;
+        }
+        requestAnimationFrame(loop);
+      }
+
+      buildStripsOnce();
+      render();
+      loop();
+    })();
+  </script>
+</body>
+</html>
